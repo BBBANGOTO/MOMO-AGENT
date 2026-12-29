@@ -1,89 +1,107 @@
 package com.momo.agent;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.Gravity;
-import android.widget.Button;
-import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.TextView;
-import android.widget.Toast;
+import android.widget.*;
 
 public class MainActivity extends Activity {
-    int balance = 0;
-    TextView balanceText;
-    EditText amountInput;
+    SharedPreferences prefs;
+    double balance;
+    String history;
+    TextView balanceText, historyText;
+    EditText amountInput, pinInput;
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setGravity(Gravity.CENTER);
-        layout.setPadding(50, 50, 50, 50);
-
-        TextView title = new TextView(this);
-        title.setText("Welcome King");
-        title.setTextSize(32);
-        title.setGravity(Gravity.CENTER);
-
-        balanceText = new TextView(this);
-        balanceText.setText("Balance: GHS 0");
-        balanceText.setTextSize(24);
-        balanceText.setGravity(Gravity.CENTER);
-        balanceText.setPadding(0, 40, 0, 40);
-
-        amountInput = new EditText(this);
-        amountInput.setHint("Enter amount e.g. 50");
-        amountInput.setInputType(2);
-        amountInput.setGravity(Gravity.CENTER);
-        amountInput.setTextSize(20);
-
-        Button depositBtn = new Button(this);
-        depositBtn.setText("DEPOSIT");
-        depositBtn.setOnClickListener(v -> {
-            int amount = getAmount();
-            if (amount > 0) {
-                balance += amount;
-                updateBalance();
-                amountInput.setText("");
-            }
-        });
-
-        Button withdrawBtn = new Button(this);
-        withdrawBtn.setText("WITHDRAW");
-        withdrawBtn.setOnClickListener(v -> {
-            int amount = getAmount();
-            if (amount > 0) {
-                if (amount > balance) {
-                    Toast.makeText(this, "Insufficient balance King", Toast.LENGTH_SHORT).show();
-                } else {
-                    balance -= amount;
-                    updateBalance();
-                    amountInput.setText("");
-                }
-            }
-        });
-
-        layout.addView(title);
-        layout.addView(balanceText);
-        layout.addView(amountInput);
-        layout.addView(depositBtn);
-        layout.addView(withdrawBtn);
-        setContentView(layout);
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        prefs = getSharedPreferences("momo", MODE_PRIVATE);
+        balance = prefs.getFloat("balance", 0);
+        history = prefs.getString("history", "No transactions yet");
+        showPin();
     }
 
-    int getAmount() {
-        String text = amountInput.getText().toString().trim();
-        if (text.isEmpty()) {
-            Toast.makeText(this, "Enter amount first", Toast.LENGTH_SHORT).show();
-            return 0;
-        }
-        return Integer.parseInt(text);
+    void showPin() {
+        LinearLayout l = layout();
+        l.addView(text("Momo Agent", 32));
+        l.addView(text("Enter PIN", 20));
+        pinInput = input("PIN (1234)");
+        pinInput.setInputType(129);
+        l.addView(pinInput);
+        Button btn = button("LOGIN");
+        btn.setOnClickListener(v -> {
+            if (pinInput.getText().toString().equals("1234")) showHome();
+            else toast("Wrong PIN");
+        });
+        l.addView(btn);
+        setContentView(l);
     }
 
-    void updateBalance() {
+    void showHome() {
+        LinearLayout l = layout();
+        l.addView(text("Welcome King 👑", 28));
+        balanceText = text("", 24);
+        l.addView(balanceText);
+        amountInput = input("Enter amount GHS");
+        amountInput.setInputType(8194);
+        l.addView(amountInput);
+
+        Button dep = button("DEPOSIT");
+        dep.setOnClickListener(v -> transact(true));
+        l.addView(dep);
+
+        Button wit = button("WITHDRAW");
+        wit.setOnClickListener(v -> transact(false));
+        l.addView(wit);
+
+        l.addView(text("History", 20));
+        historyText = text(history, 16);
+        historyText.setGravity(Gravity.LEFT);
+        ScrollView s = new ScrollView(this);
+        s.addView(historyText);
+        l.addView(s);
+        update();
+        setContentView(l);
+    }
+
+    void transact(boolean isDeposit) {
+        try {
+            double amt = Double.parseDouble(amountInput.getText().toString());
+            if (amt <= 0) { toast("Enter correct amount"); return; }
+            if (!isDeposit && amt > balance) { toast("Insufficient balance"); return; }
+            balance += isDeposit ? amt : -amt;
+            String line = (isDeposit ? "Deposit +" : "Withdraw -") + amt + " | Bal: " + balance;
+            history = history.equals("No transactions yet") ? line : line + "\n" + history;
+            prefs.edit().putFloat("balance", (float) balance)
+                        .putString("history", history).apply();
+            amountInput.setText("");
+            update();
+            toast("Success");
+        } catch (Exception e) { toast("Enter amount first"); }
+    }
+
+    void update() {
         balanceText.setText("Balance: GHS " + balance);
+        historyText.setText(history);
     }
+
+    LinearLayout layout() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setGravity(Gravity.CENTER_HORIZONTAL);
+        l.setPadding(50, 80, 50, 50);
+        return l;
+    }
+    TextView text(String t, int size) {
+        TextView v = new TextView(this);
+        v.setText(t); v.setTextSize(size); v.setGravity(Gravity.CENTER);
+        v.setPadding(0, 20, 0, 20); return v;
+    }
+    EditText input(String hint) {
+        EditText e = new EditText(this); e.setHint(hint); return e;
+    }
+    Button button(String t) {
+        Button b = new Button(this); b.setText(t); return b;
+    }
+    void toast(String t) { Toast.makeText(this, t, Toast.LENGTH_SHORT).show(); }
 }
