@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -11,6 +12,7 @@ import android.widget.Toast;
 public class MainActivity extends Activity {
     int balance = 0;
     TextView balanceText;
+    EditText amountInput;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -22,44 +24,66 @@ public class MainActivity extends Activity {
         layout.setPadding(50, 50, 50, 50);
 
         TextView title = new TextView(this);
-        title.setText("MomoAgent\nWelcome King");
-        title.setTextSize(30);
+        title.setText("Welcome King");
+        title.setTextSize(32);
         title.setGravity(Gravity.CENTER);
 
         balanceText = new TextView(this);
-        balanceText.setText("\nBalance: GHS 0\n");
+        balanceText.setText("Balance: GHS 0");
         balanceText.setTextSize(24);
         balanceText.setGravity(Gravity.CENTER);
+        balanceText.setPadding(0, 40, 0, 40);
 
-        Button deposit = new Button(this);
-        deposit.setText("DEPOSIT GHS 100");
-        deposit.setOnClickListener(v -> {
-            balance += 100;
-            updateBalance();
-            Toast.makeText(this, "Deposit Successful", Toast.LENGTH_SHORT).show();
+        amountInput = new EditText(this);
+        amountInput.setHint("Enter amount e.g. 50");
+        amountInput.setInputType(2);
+        amountInput.setGravity(Gravity.CENTER);
+        amountInput.setTextSize(20);
+
+        Button depositBtn = new Button(this);
+        depositBtn.setText("DEPOSIT");
+        depositBtn.setOnClickListener(v -> {
+            int amount = getAmount();
+            if (amount > 0) {
+                balance += amount;
+                updateBalance();
+                amountInput.setText("");
+            }
         });
 
-        Button withdraw = new Button(this);
-        withdraw.setText("WITHDRAW GHS 100");
-        withdraw.setOnClickListener(v -> {
-            if (balance >= 100) {
-                balance -= 100;
-                updateBalance();
-                Toast.makeText(this, "Withdraw Successful", Toast.LENGTH_SHORT).show();
-            } else {
-                Toast.makeText(this, "Insufficient Balance", Toast.LENGTH_SHORT).show();
+        Button withdrawBtn = new Button(this);
+        withdrawBtn.setText("WITHDRAW");
+        withdrawBtn.setOnClickListener(v -> {
+            int amount = getAmount();
+            if (amount > 0) {
+                if (amount > balance) {
+                    Toast.makeText(this, "Insufficient balance King", Toast.LENGTH_SHORT).show();
+                } else {
+                    balance -= amount;
+                    updateBalance();
+                    amountInput.setText("");
+                }
             }
         });
 
         layout.addView(title);
         layout.addView(balanceText);
-        layout.addView(deposit);
-        layout.addView(withdraw);
-
+        layout.addView(amountInput);
+        layout.addView(depositBtn);
+        layout.addView(withdrawBtn);
         setContentView(layout);
     }
 
+    int getAmount() {
+        String text = amountInput.getText().toString().trim();
+        if (text.isEmpty()) {
+            Toast.makeText(this, "Enter amount first", Toast.LENGTH_SHORT).show();
+            return 0;
+        }
+        return Integer.parseInt(text);
+    }
+
     void updateBalance() {
-        balanceText.setText("\nBalance: GHS " + balance + "\n");
+        balanceText.setText("Balance: GHS " + balance);
     }
 }
